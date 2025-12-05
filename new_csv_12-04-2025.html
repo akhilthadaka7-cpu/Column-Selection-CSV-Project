@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSV Column Viewer & Filter</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <style>
+    /* ... keep all your existing CSS ... */
+    :root {
+      --primary-color: #4e73df;
+      --secondary-color: #858796;
+      --success-color: #1cc88a;
+      --light-bg: #f8f9fc;
+      --dark-bg: #3a3b45;
+      --border-radius: 8px;
+      --box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+    }
+    
+    body {
+      background-color: #f8f9fc;
+      padding: 30px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #333;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    
+    .header {
+      background: linear-gradient(90deg, var(--primary-color) 0%, #2e59d9 100%);
+      color: white;
+      padding: 25px;
+      border-radius: var(--border-radius);
+      margin-bottom: 30px;
+      box-shadow: var(--box-shadow);
+    }
+    
+    .header h1 {
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    
+    .card {
+      border: none;
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      margin-bottom: 25px;
+      overflow: hidden;
+    }
+    
+    .card-header {
+      background-color: white;
+      border-bottom: 1px solid #e3e6f0;
+      padding: 20px;
+      font-weight: 700;
+      color: var(--primary-color);
+      font-size: 1.1rem;
+    }
+    
+    .card-body {
+      padding: 25px;
+    }
+    
+    .upload-area {
+      border: 2px dashed #d1d3e2;
+      border-radius: var(--border-radius);
+      padding: 40px 20px;
+      text-align: center;
+      background-color: var(--light-bg);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .upload-area:hover {
+      border-color: var(--primary-color);
+      background-color: rgba(78, 115, 223, 0.05);
+    }
+    
+    .upload-icon {
+      font-size: 3rem;
+      color: var(--primary-color);
+      margin-bottom: 15px;
+    }
+    
+    .column-selector {
+      background-color: var(--light-bg);
+      border-radius: var(--border-radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    
+    .select-wrapper {
+      display: inline-block;
+      margin: 0 10px 15px 0;
+      position: relative;
+    }
+    
+    .column-select {
+      width: 220px;
+      padding: 10px 15px;
+      border: 1px solid #d1d3e2;
+      border-radius: var(--border-radius);
+      background-color: white;
+      font-size: 0.95rem;
+      transition: all 0.3s;
+      box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    
+    .column-select:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+      outline: none;
+    }
+    
+    .remove-btn {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #e74a3b;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.8;
+      transition: opacity 0.2s;
+    }
+    
+    .remove-btn:hover {
+      opacity: 1;
+    }
+    
+    .btn-custom {
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: var(--border-radius);
+      font-weight: 600;
+      transition: all 0.3s;
+      box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    
+    .btn-custom:hover {
+      background-color: #2e59d9;
+      color: white;
+      transform: translateY(-1px);
+      box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+    
+    .btn-success-custom {
+      background-color: var(--success-color);
+    }
+    
+    .btn-success-custom:hover {
+      background-color: #17a673;
+    }
+    
+    .table-container {
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      box-shadow: var(--box-shadow);
+      background-color: white;
+    }
+    
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-bottom: 0;
+    }
+    
+    th {
+      background-color: var(--primary-color);
+      color: white;
+      padding: 15px 12px;
+      text-align: left;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    th:last-child {
+      border-right: none;
+    }
+    
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #e3e6f0;
+      vertical-align: top;
+    }
+    
+    tr:nth-child(even) {
+      background-color: #f9fafc;
+    }
+    
+    tr:hover {
+      background-color: rgba(78, 115, 223, 0.05);
+    }
+    
+    .sno-column {
+      width: 80px;
+      text-align: center;
+      background-color: #f8f9fc;
+      font-weight: 600;
+    }
+    
+    .file-info {
+      background-color: #e8f4fd;
+      border-left: 4px solid var(--primary-color);
+      padding: 15px;
+      border-radius: 4px;
+      margin-top: 15px;
+      font-size: 0.9rem;
+    }
+    
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #e3e6f0;
+      color: var(--secondary-color);
+      font-size: 0.9rem;
+    }
+    
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      background-color: white;
+      padding: 15px;
+      border-radius: var(--border-radius);
+      margin-bottom: 20px;
+      box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    
+    .stat-item {
+      text-align: center;
+      flex: 1;
+    }
+    
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+    
+    .stat-label {
+      font-size: 0.9rem;
+      color: var(--secondary-color);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .no-data {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--secondary-color);
+    }
+    
+    .no-data-icon {
+      font-size: 3.5rem;
+      color: #dddfeb;
+      margin-bottom: 20px;
+    }
+    
+    .drag-over {
+      border-color: var(--primary-color) !important;
+      background-color: rgba(78, 115, 223, 0.1) !important;
+    }
+    
+    @media (max-width: 768px) {
+      body {
+        padding: 15px;
+      }
+      
+      .header {
+        padding: 20px 15px;
+      }
+      
+      .column-select {
+        width: 100%;
+        margin-bottom: 15px;
+      }
+      
+      .select-wrapper {
+        display: block;
+        margin: 0 0 15px 0;
+        width: 100%;
+      }
+      
+      .stats {
+        flex-direction: column;
+      }
+      
+      .stat-item {
+        margin-bottom: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1><i class="fas fa-table me-2"></i> CSV Column Viewer & Filter</h1>
+      <p class="mb-0">Upload a CSV file, select columns to display, and export filtered data</p>
+    </div>
+    
+    <div class="card">
+      <div class="card-header">
+        <i class="fas fa-file-upload me-2"></i> Upload CSV File
+      </div>
+      <div class="card-body">
+        <div class="upload-area" id="uploadArea">
+          <div class="upload-icon">
+            <i class="fas fa-cloud-upload-alt"></i>
+          </div>
+          <h4>Drag & Drop or Click to Upload</h4>
+          <p class="text-muted">Supported format: .csv files only</p>
+          <input type="file" id="csvFile" accept=".csv" class="form-control w-50 mx-auto mt-3">
+        </div>
+        <div id="fileInfo" class="file-info" style="display:none;">
+          <i class="fas fa-info-circle me-2"></i>
+          <span id="infoText">No file uploaded</span>
+        </div>
+        <!-- DEBUG SECTION - Shows all headers found in CSV -->
+        <div id="debugInfo" class="mt-3" style="display:none;">
+          <div class="alert alert-warning">
+            <h6><i class="fas fa-bug me-2"></i>Debug Information</h6>
+            <p><strong>All headers found:</strong> <span id="headersList"></span></p>
+            <p><strong>Total headers:</strong> <span id="headersCount">0</span></p>
+            <p><strong>First row data:</strong> <span id="firstRowData"></span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card" id="columnSelectorCard" style="display:none;">
+      <div class="card-header">
+        <i class="fas fa-columns me-2"></i> Select Columns to Display
+        <span class="float-end badge bg-primary" id="selectedCount">0 selected</span>
+      </div>
+      <div class="card-body">
+        <div class="column-selector">
+          <div id="dropdownContainer">
+            <!-- dropdowns will be added here -->
+          </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center">
+          <button class="btn btn-custom me-3" onclick="addDropdown()">
+            <i class="fas fa-plus me-1"></i> Add Column
+          </button>
+          <button class="btn btn-outline-secondary" onclick="resetColumns()">
+            <i class="fas fa-redo me-1"></i> Reset All
+          </button>
+          <div class="ms-auto">
+            <span class="text-muted">Drag and drop to reorder columns</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div id="statsContainer" class="stats" style="display:none;">
+      <div class="stat-item">
+        <div class="stat-value" id="totalRows">0</div>
+        <div class="stat-label">Total Rows</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="totalColumns">0</div>
+        <div class="stat-label">Total Columns</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="displayedColumns">0</div>
+        <div class="stat-label">Displayed Columns</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="displayedRows">0</div>
+        <div class="stat-label">Displayed Rows</div>
+      </div>
+    </div>
+    
+    <div class="table-container" id="tableContainer" style="display:none;">
+      <div class="no-data" id="noDataMessage">
+        <div class="no-data-icon">
+          <i class="fas fa-table"></i>
+        </div>
+        <h4>No columns selected</h4>
+        <p class="text-muted">Select at least one column from the column selector to display data</p>
+      </div>
+      <table id="outputTable">
+        <thead><tr id="tableHead"><th class="sno-column">S.No</th></tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    
+    <div class="d-flex justify-content-between mt-4" id="actionButtons" style="display:none;">
+      <button class="btn btn-success btn-custom btn-success-custom" onclick="downloadCSV()">
+        <i class="fas fa-download me-2"></i> Export Filtered CSV
+      </button>
+      <button class="btn btn-outline-primary" onclick="downloadJSON()">
+        <i class="fas fa-file-code me-2"></i> Export as JSON
+      </button>
+    </div>
+    
+    <div class="footer">
+      <p>CSV Column Viewer & Filter &copy; 2023 | Built with PapaParse.js & Bootstrap</p>
+    </div>
+  </div>
+
+  <script>
+    let fullData = [];
+    let headers = [];
+    let dropdownCount = 0;
+    let selectedColumns = [];
+
+    // Drag and drop functionality
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('csvFile');
+    
+    uploadArea.addEventListener('click', () => fileInput.click());
+    
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      uploadArea.addEventListener(eventName, preventDefaults, false);
+    });
+    
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    
+    ['dragenter', 'dragover'].forEach(eventName => {
+      uploadArea.addEventListener(eventName, highlight, false);
+    });
+    
+    ['dragleave', 'drop'].forEach(eventName => {
+      uploadArea.addEventListener(eventName, unhighlight, false);
+    });
+    
+    function highlight() {
+      uploadArea.classList.add('drag-over');
+    }
+    
+    function unhighlight() {
+      uploadArea.classList.remove('drag-over');
+    }
+    
+    uploadArea.addEventListener('drop', handleDrop, false);
+    
+    function handleDrop(e) {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      
+      if (files.length > 0) {
+        fileInput.files = files;
+        handleFileUpload(files[0]);
+      }
+    }
+    
+    document.getElementById('csvFile').addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      handleFileUpload(file);
+    });
+    
+    function handleFileUpload(file) {
+      if (!file.name.toLowerCase().endsWith('.csv')) {
+        alert('Please upload a CSV file');
+        return;
+      }
+      
+      // Show loading state
+      document.getElementById('infoText').innerHTML = `<i class="fas fa-spinner fa-spin me-2"></i>Loading CSV file...`;
+      document.getElementById('fileInfo').style.display = 'block';
+      
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: function (results) {
+          if (results.errors.length > 0) {
+            alert('Error parsing CSV: ' + results.errors[0].message);
+            return;
+          }
+          
+          // Get headers - with better handling
+          headers = [];
+          if (results.meta && results.meta.fields) {
+            // Use meta.fields if available (more reliable)
+            headers = results.meta.fields;
+          } else if (results.data.length > 0) {
+            // Fallback to object keys
+            headers = Object.keys(results.data[0]);
+          }
+          
+          fullData = results.data;
+          
+          // DEBUG: Show headers information
+          console.log("All headers found:", headers);
+          console.log("First row:", fullData[0]);
+          
+          // Update debug info
+          document.getElementById('debugInfo').style.display = 'block';
+          document.getElementById('headersList').textContent = headers.join(', ');
+          document.getElementById('headersCount').textContent = headers.length;
+          
+          if (fullData.length > 0) {
+            const firstRow = fullData[0];
+            const firstRowStr = Object.keys(firstRow).map(key => `${key}: "${firstRow[key]}"`).join(', ');
+            document.getElementById('firstRowData').textContent = firstRowStr;
+          }
+          
+          // Check for specific headers you mentioned
+          const searchHeaders = ['address', 'adtractiondiscription', 'attraction description', 'attraction', 'description'];
+          const foundHeaders = headers.filter(h => 
+            searchHeaders.some(sh => h.toLowerCase().includes(sh.toLowerCase()))
+          );
+          
+          if (foundHeaders.length > 0) {
+            console.log("Found matching headers:", foundHeaders);
+            // Highlight these in the debug info
+            document.getElementById('headersList').innerHTML = headers.map(h => 
+              foundHeaders.includes(h) ? `<strong style="color: #e74a3b;">${h}</strong>` : h
+            ).join(', ');
+          }
+          
+          // Update file info
+          document.getElementById('fileInfo').style.display = 'block';
+          document.getElementById('infoText').innerHTML = 
+            `<strong>${file.name}</strong> - ${fullData.length} rows, ${headers.length} columns, ${formatFileSize(file.size)}`;
+          
+          // Show column selector
+          document.getElementById('columnSelectorCard').style.display = 'block';
+          
+          // Reset and initialize dropdowns
+          document.getElementById('dropdownContainer').innerHTML = '';
+          dropdownCount = 0;
+          selectedColumns = [];
+          
+          // Check if specific headers exist and pre-select them
+          const specificHeaders = ['address', 'adtractiondiscription'];
+          const preSelectHeaders = specificHeaders.filter(h => 
+            headers.some(header => header.toLowerCase() === h.toLowerCase())
+          );
+          
+          // If not found exactly, try partial matches
+          if (preSelectHeaders.length === 0) {
+            headers.forEach(header => {
+              const lowerHeader = header.toLowerCase();
+              if (lowerHeader.includes('address') || lowerHeader.includes('attraction') || lowerHeader.includes('description')) {
+                preSelectHeaders.push(header);
+              }
+            });
+          }
+          
+          // Add initial dropdowns with pre-selection
+          const initialCount = Math.max(preSelectHeaders.length, Math.min(headers.length, 5));
+          
+          for (let i = 0; i < initialCount; i++) {
+            addDropdown();
+            // Pre-select the header if we have it
+            if (i < preSelectHeaders.length) {
+              const select = document.querySelector(`.select-wrapper[data-index="${dropdownCount-1}"] select`);
+              if (select) {
+                select.value = preSelectHeaders[i];
+                selectedColumns.push(preSelectHeaders[i]);
+              }
+            }
+          }
+          
+          // Update stats and table
+          updateStats();
+          updateTable();
+        },
+        error: function(error) {
+          alert('Error reading file: ' + error.message);
+        }
+      });
+    }
+    
+    function formatFileSize(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    function addDropdown() {
+      const container = document.getElementById('dropdownContainer');
+      const selectWrapper = document.createElement('div');
+      selectWrapper.className = 'select-wrapper';
+      selectWrapper.setAttribute('data-index', dropdownCount);
+      
+      const select = document.createElement('select');
+      select.className = 'column-select';
+      select.setAttribute('data-index', dropdownCount++);
+      select.innerHTML = '<option value="">-- Select Column --</option>';
+      
+      // Add header options
+      headers.forEach(h => {
+        const opt = document.createElement('option');
+        opt.value = h;
+        
+        // Display the header as-is, but add tooltip for long values
+        opt.textContent = h.length > 30 ? h.substring(0, 30) + '...' : h;
+        opt.title = h; // Full header as tooltip
+        
+        // Don't select if already selected in another dropdown
+        if (selectedColumns.includes(h)) {
+          opt.disabled = true;
+          opt.textContent += ' (already selected)';
+        }
+        
+        select.appendChild(opt);
+      });
+      
+      // Add remove button
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'remove-btn';
+      removeBtn.innerHTML = '<i class="fas fa-times"></i>';
+      removeBtn.onclick = function() {
+        const index = selectWrapper.getAttribute('data-index');
+        removeDropdown(index);
+      };
+      
+      select.addEventListener('change', updateTable);
+      selectWrapper.appendChild(select);
+      selectWrapper.appendChild(removeBtn);
+      container.appendChild(selectWrapper);
+      
+      updateTable();
+    }
+    
+    function removeDropdown(index) {
+      const selectWrapper = document.querySelector(`.select-wrapper[data-index="${index}"]`);
+      if (selectWrapper) {
+        const select = selectWrapper.querySelector('select');
+        const selectedValue = select.value;
+        
+        // Remove from selected columns if it was selected
+        if (selectedValue) {
+          const idx = selectedColumns.indexOf(selectedValue);
+          if (idx > -1) selectedColumns.splice(idx, 1);
+        }
+        
+        selectWrapper.remove();
+        updateTable();
+      }
+    }
+    
+    function resetColumns() {
+      document.getElementById('dropdownContainer').innerHTML = '';
+      dropdownCount = 0;
+      selectedColumns = [];
+      
+      // Add initial dropdowns again
+      const initialCount = Math.min(headers.length, 5);
+      for (let i = 0; i < initialCount; i++) addDropdown();
+      
+      updateTable();
+    }
+    
+    function updateTable() {
+      const selects = document.querySelectorAll('#dropdownContainer select');
+      selectedColumns = Array.from(selects)
+        .map(s => s.value)
+        .filter(Boolean);
+      
+      // Update selected count
+      document.getElementById('selectedCount').textContent = `${selectedColumns.length} selected`;
+      
+      // Update dropdown options - enable/disable based on selection
+      selects.forEach(select => {
+        const currentValue = select.value;
+        
+        Array.from(select.options).forEach(option => {
+          if (option.value === "" || option.value === currentValue) {
+            option.disabled = false;
+          } else {
+            option.disabled = selectedColumns.includes(option.value) && option.value !== currentValue;
+          }
+        });
+      });
+      
+      // If no columns selected, show message
+      if (!selectedColumns.length) {
+        document.getElementById('tableContainer').style.display = 'block';
+        document.getElementById('noDataMessage').style.display = 'block';
+        document.getElementById('outputTable').style.display = 'none';
+        document.getElementById('actionButtons').style.display = 'none';
+        updateStats();
+        return;
+      }
+      
+      // Build table
+      const thead = document.getElementById('tableHead');
+      const tbody = document.getElementById('tableBody');
+      
+      thead.innerHTML = '<th class="sno-column">S.No</th>' + 
+        selectedColumns.map(h => `<th title="${h}">${h.length > 20 ? h.substring(0, 20) + '...' : h}</th>`).join('');
+      
+      tbody.innerHTML = '';
+      
+      fullData.forEach((row, index) => {
+        const rowHtml = `<td class="sno-column">${index + 1}</td>` + 
+          selectedColumns.map(h => `<td title="${row[h] || ''}">${(row[h] || '').toString().substring(0, 100)}${(row[h] || '').toString().length > 100 ? '...' : ''}</td>`).join('');
+        tbody.innerHTML += `<tr>${rowHtml}</tr>`;
+      });
+      
+      // Show table and action buttons
+      document.getElementById('tableContainer').style.display = 'block';
+      document.getElementById('noDataMessage').style.display = 'none';
+      document.getElementById('outputTable').style.display = 'table';
+      document.getElementById('actionButtons').style.display = 'flex';
+      
+      updateStats();
+    }
+    
+    function updateStats() {
+      if (fullData.length === 0) return;
+      
+      document.getElementById('statsContainer').style.display = 'flex';
+      document.getElementById('totalRows').textContent = fullData.length;
+      document.getElementById('totalColumns').textContent = headers.length;
+      document.getElementById('displayedColumns').textContent = selectedColumns.length;
+      document.getElementById('displayedRows').textContent = selectedColumns.length > 0 ? fullData.length : 0;
+    }
+    
+    function downloadCSV() {
+      if (!selectedColumns.length) {
+        alert("Please select at least one column.");
+        return;
+      }
+      
+      const rows = [["S.No", ...selectedColumns]];
+      fullData.forEach((row, i) => {
+        rows.push([i + 1, ...selectedColumns.map(h => row[h] || '')]);
+      });
+      
+      const csv = Papa.unparse(rows);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "filtered_data_" + new Date().toISOString().slice(0,10) + ".csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    
+    function downloadJSON() {
+      if (!selectedColumns.length) {
+        alert("Please select at least one column.");
+        return;
+      }
+      
+      const jsonData = fullData.map((row, i) => {
+        const obj = { "S.No": i + 1 };
+        selectedColumns.forEach(h => {
+          obj[h] = row[h] || '';
+        });
+        return obj;
+      });
+      
+      const jsonString = JSON.stringify(jsonData, null, 2);
+      const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "filtered_data_" + new Date().toISOString().slice(0,10) + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  </script>
+</body>
+</html>
